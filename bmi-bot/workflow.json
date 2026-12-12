@@ -1,0 +1,362 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "https://YOUR-N8N-URL/webhook-test/YOUR-WEBHOOK-PATH"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "https://YOUR-N8N-URL/webhook-test/YOUR-WEBHOOK-PATH"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -304,
+        -80
+      ],
+      "id": "e6f524e4-a7db-4133-8bd8-fe1dc8c33389",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "YOUR-WEBHOOK-PATH",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -304,
+        96
+      ],
+      "id": "014c6830-2e52-4e40-b34e-e48ce6e6470a",
+      "name": "Webhook",
+      "webhookId": "dbc218dd-7d7d-4296-b30c-76cb3c2b57df"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.message.text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "If the user has not yet provided their name, age, height and weight completely, set only the explanation field to \"ASK\" and leave the other fields empty.\nIf all the information is complete, calculate the BMI and:\n- name: text\n- age, height, weight, bmi: English digits only, without units\n- status: weight status (Underweight / Normal / Overweight / Obese)\n- explanation: only one short sentence like \"Weight status: Normal (index between 18.5 and 24.9). Your height and weight information is saved. Would you like nutrition guidance or a suitable exercise plan?\"\nDo not write any formulas or calculation steps."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -80,
+        -16
+      ],
+      "id": "9171788e-0647-4cab-a877-ac4f2941085b",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -80,
+        176
+      ],
+      "id": "a2cd7aad-82bc-4573-af99-ab1745af9b48",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "fMSSYUeNoygYiN6X",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body.message.chat.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        16,
+        288
+      ],
+      "id": "88ecb05c-2058-44a3-834a-c5d429eefd11",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Webhook').item.json.body.message.chat.id }}",
+        "text": "={{ $json.output.explanation === 'ASK'\n  ? `Hello! Please enter the following information:\n\nName:\nAge:\nHeight:\nWeight:\nNotes: (numbers only; example: height:170 or 170.5, without units).`\n  : `Name: ${$json.output.name}\nAge: ${$json.output.age}\nHeight: ${$json.output.height} cm\nWeight: ${$json.output.weight} kg\nBMI: ${$json.output.bmi}\nStatus: ${$json.output.status}\nNotes: ${$json.output.explanation}` }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        304,
+        128
+      ],
+      "id": "348cf9a8-a4ad-4192-88e1-80044854452e",
+      "name": "Send a text message",
+      "webhookId": "ef076b08-f3df-4547-8449-b6eadb4c36f2",
+      "credentials": {
+        "telegramApi": {
+          "id": "XMF6BLWFJkNsoSXf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "\n{\n  \"name\":\"Text\",\n  \"age\": \"Number\",\n  \"height\": \"Number\",\n  \"weight\": \"Number\",\n  \"bmi\": \"Number\",\n  \"status\": \"Text\",\n  \"explanation\": \"Text\"\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        96,
+        192
+      ],
+      "id": "3e7616c0-439b-45e2-aa3a-b3c2679d0a51",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "0hZczfxKGwJWZYKT",
+          "mode": "list",
+          "cachedResultName": "BMI",
+          "cachedResultUrl": "/projects/vqkqiOLTu9yBZCDh/datatables/0hZczfxKGwJWZYKT"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $('Webhook').item.json.body.message.from.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Webhook').item.json.body.message.from.id }}",
+            "age": "={{ $json.output.age }}",
+            "height": "={{ parseFloat($json.output.height) }}",
+            "weight": "={{ parseFloat($json.output.weight) }}",
+            "bmi": "={{ $json.output.bmi }}",
+            "status": "={{ $json.output.status }}",
+            "name": "={{ $json.output.name }}",
+            "explanation": "={{ $json.output.explanation }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "age",
+              "displayName": "age",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "height",
+              "displayName": "height",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "weight",
+              "displayName": "weight",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "bmi",
+              "displayName": "bmi",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "explanation",
+              "displayName": "explanation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        -80
+      ],
+      "id": "8ffb99f8-8bc7-422b-a1ab-8f9ff2e5ae2d",
+      "name": "Upsert row(s)",
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        []
+      ]
+    },
+    "Upsert row(s)": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "391fe0c2-6376-4de1-b9bc-2f0fdc7ea07e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2395ec4a33a656f51e7e438b6e11e13ecf545dfced49940fd1a95f5de14c830c"
+  },
+  "nodeGroups": [],
+  "id": "COi6gqlR7ObypYeA",
+  "tags": []
+}

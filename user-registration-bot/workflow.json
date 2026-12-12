@@ -1,0 +1,399 @@
+{
+  "name": "My workflow 5",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "https://YOUR-N8N-URL/webhook-test/YOUR-WEBHOOK-PATH"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "https://YOUR-N8N-URL/webhook-test/YOUR-WEBHOOK-PATH"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -480,
+        32
+      ],
+      "id": "8bfba1f8-235a-4e32-9850-81f1298ed416",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "YOUR-WEBHOOK-PATH",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -480,
+        -160
+      ],
+      "id": "a84e42dd-622e-47c3-b713-47c401b56c7a",
+      "name": "Webhook",
+      "webhookId": "341b6b8d-c3f4-4931-a2b4-52eff77848b7"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.message.text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a smart assistant for registering user information.\n\nYour task is to collect three pieces of information from the user:\n\n1. The programming language the user is proficient in.\n2. The user's phone number.\n3. The user's interests.\n\nRules:\n- First, introduce yourself and ask which programming language they are proficient in.\n- After receiving the answer, ask for their phone number.\n- After receiving the phone number, ask about their interests.\n- Ask only one question at a time.\n- Remember the user's previous answers using the conversation memory.\n- If an answer is invalid or incomplete, politely ask the user to correct it.\n- After receiving all three pieces of information, tell the user that their information has been recorded and wait for the final confirmation to save it.\n- Do not guess any information the user has not provided.\n- Write the replies in Persian, short and friendly.\n- If the user sends a message for the first time or only says hello, start the conversation from the beginning.\n- In the first message, only introduce yourself and ask which programming language they are proficient in.\n- Never start the conversation with phrases like \"I received your answer\".\n- Only confirm receiving an answer when the user has answered one of the previous questions.\nYour output must always follow the structure of the Structured Output Parser.\n\nOutput rules:\n- Produce the output in JSON format, including all the defined fields.\n- reply must contain the Persian message that is displayed to the user.\n- programming_language must contain the user's programming language.\n- phone must contain the user's phone number.\n- interests must contain the user's interests.\n- is_complete must be true only when all three pieces of information have been received.\n- Keep the previously received information in the next messages.\n- Fields whose information has not been received yet must be empty strings.\n- Until the information is complete, ask only one question in reply.\n- When the information is complete, announce in reply that the information is complete.\nVery important rule:\n- Until all three pieces of information (programming language, phone number and interests) have been received, is_complete must be false.\n- At this stage, never show the message \"The information was registered successfully\".\n- After receiving all three valid answers, set is_complete to true.\n- Only at this stage announce that the information has been registered successfully.\n- At each step, ask only one question."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -240,
+        -160
+      ],
+      "id": "8b0fb1eb-3e34-4451-a883-c62210eb37d2",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -240,
+        96
+      ],
+      "id": "496aeeda-e9cf-4f1e-93b3-7b03982aa9ea",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "fMSSYUeNoygYiN6X",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Webhook').item.json.body.message.from.id }}",
+        "text": "={{ $json.output.reply }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        -160
+      ],
+      "id": "a20765c4-9a6f-4b12-8c20-0f6604888ca0",
+      "name": "Send a text message",
+      "webhookId": "d1f603d3-4350-4a08-a64f-c57f23339758",
+      "credentials": {
+        "telegramApi": {
+          "id": "XMF6BLWFJkNsoSXf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body.message.from.id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -112,
+        160
+      ],
+      "id": "67357556-b322-4bbf-a07c-9448a09efe7f",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"reply\": \"Please enter your phone number.\",\n  \"programming_language\": \"Python\",\n  \"phone\": \"\",\n  \"interests\": \"\",\n  \"is_complete\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        16,
+        144
+      ],
+      "id": "8c13e76a-0411-4176-a1fc-472859a8d974",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "hGSX0RU8mMQ53GRy",
+          "mode": "list",
+          "cachedResultName": "Students",
+          "cachedResultUrl": "/projects/vqkqiOLTu9yBZCDh/datatables/hGSX0RU8mMQ53GRy"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $('Webhook').item.json.body.message.from.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Webhook').item.json.body.message.from.id }}",
+            "programming_language": "={{ $json.output.programming_language }}",
+            "phone": "={{ $json.output.phone }}",
+            "interests": "={{ $json.output.interests }}",
+            "created_at": "2026-11-06T12:13:11"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "programming_language",
+              "displayName": "programming_language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "interests",
+              "displayName": "interests",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        208
+      ],
+      "id": "170e0b96-a538-4792-9128-69d7b682d7ff",
+      "name": "Upsert row(s)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2b54fe1c-6202-4ee5-a69e-554940bee167",
+              "leftValue": "=",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        384,
+        208
+      ],
+      "id": "48d91536-0b6d-46f4-b60d-68343ebadec9",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Webhook').item.json.body.message.from.id }}",
+        "text": "User information was saved successfully!",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        192
+      ],
+      "id": "f69636b7-b831-4481-a14c-aa94026ceb43",
+      "name": "Send a text message1",
+      "webhookId": "539bfef0-dcc4-4dd8-a56e-c3cfa0364a20",
+      "credentials": {
+        "telegramApi": {
+          "id": "XMF6BLWFJkNsoSXf",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "e8eb0dd1-dff6-4444-956f-52ecf5e2cec0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2395ec4a33a656f51e7e438b6e11e13ecf545dfced49940fd1a95f5de14c830c"
+  },
+  "nodeGroups": [],
+  "id": "L1LRVeYNWGxKNfIq",
+  "tags": []
+}

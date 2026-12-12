@@ -1,0 +1,697 @@
+{
+  "name": "My workflow 6",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "https://YOUR-N8N-URL/webhook-test/YOUR-WEBHOOK-PATH"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "https://YOUR-N8N-URL/webhook-test/YOUR-WEBHOOK-PATH"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -1024,
+        32
+      ],
+      "id": "4725c27e-ecb4-4ca1-8164-21363dfe46a8",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "YOUR-WEBHOOK-PATH",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1040,
+        -144
+      ],
+      "id": "c20c1030-daa6-4f3f-a137-ed8219c5fa37",
+      "name": "Webhook",
+      "webhookId": "a7eb27cd-6aa9-4043-94d0-f5e3fda19cd4"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.output.text | $json.out_text}}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an intelligent Telegram bot assistant.\n\nYour job is to manage user records in a database.\n\nEach record contains:\n- user_id\n- title\n- location\n- date\n- time\n- description\n\nYou must understand the user's intention.\n\nThere are three possible actions:\n\n1. save:\nWhen the user wants to save a new record, extract all available information.\n\n2. search:\nWhen the user wants to retrieve previously saved records, identify the search criteria.\n\n3. unknown:\nWhen the user's intention is unclear, ask a clarifying question.\n\nRules:\n- Never invent missing information.\n- Extract information accurately.\n- Keep the user's original meaning.\n- If information is missing, ask the user for it.\n- Respond in Persian.\n- Do not claim that a record has been saved unless the database confirms it.\n- Do not claim that a record was found unless the database returns it.\nTreat each new user request independently.\nDo not assume the user is continuing a previous topic unless they explicitly indicate it.\nUse conversation history only when it is relevant to the current request.\nNever force an unrelated previous topic into your response."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -112,
+        -384
+      ],
+      "id": "5d1932b4-d3d9-4550-aadf-bd5549433605",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -272,
+        80
+      ],
+      "id": "ffd6356b-df17-45a6-bb2f-44b7e853ea49",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "fMSSYUeNoygYiN6X",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.output.user_id |$json.user_id2 }}",
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -112,
+        -80
+      ],
+      "id": "3f57873a-4d67-4170-a55a-31a7b9fae82a",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"action\": \"save\",\n  \"user_id\": \"\",\n  \"title\": \"\",\n  \"location\": \"\",\n  \"date\": \"\",\n  \"time\": \"\",\n  \"description\": \"\",\n  \"search_query\": \"\",\n  \"is_complete\": false,\n  \"reply\": \"\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -16,
+        32
+      ],
+      "id": "b12e5a7b-2bc4-4889-9fde-d4df9d4a84c9",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "FCcYouhopw3Ybuqq",
+          "mode": "list",
+          "cachedResultName": "work",
+          "cachedResultUrl": "/projects/vqkqiOLTu9yBZCDh/datatables/FCcYouhopw3Ybuqq"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "keyValue": "={{ $('Webhook').item.json.body.message.from.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $('Webhook').item.json.body.message.chat.id }}",
+            "title": "={{ $json.output.title }}",
+            "location": "={{ $json.output.location }}",
+            "time": "={{ $json.output.time }}",
+            "date": "={{ $json.output.date }}",
+            "description": "={{ $json.output.description }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        176,
+        -240
+      ],
+      "id": "90c046e7-c50f-4ecb-b1b1-1919ce1a367e",
+      "name": "Upsert row(s)"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Webhook').item.json.body.message.from.id }}",
+        "text": "={{ $json.output.reply }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        144,
+        -80
+      ],
+      "id": "585fb70e-d61d-4a1d-92b5-211f790f68cc",
+      "name": "Send a text message",
+      "webhookId": "b347c0d4-1432-445b-86fc-5e2a65f36ee9",
+      "credentials": {
+        "telegramApi": {
+          "id": "XMF6BLWFJkNsoSXf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "69b90933-5b1e-4d28-937e-eb55210a4800"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "TEXT"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b285e366-95f6-4f75-8e23-65af6ba21ec5",
+                    "leftValue": "={{ $json.body.message.voice }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "VOICE"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -832,
+        -64
+      ],
+      "id": "c7cccebb-6752-46e2-a9c0-26f557a70742",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "73ade211-75ae-461e-bfa4-6cfcd3d03a77",
+              "leftValue": "={{ $('AI Agent').item.json.output.is_complete }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        336,
+        -240
+      ],
+      "id": "dd8bca6e-5605-4ae9-94bd-5a4531a18041",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Webhook').item.json.body.message.from.id }}",
+        "text": "Your information has been saved successfully. ✅",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        -336
+      ],
+      "id": "a2d4696c-f114-4e6f-ad08-c3c23b1e4846",
+      "name": "Send a text message1",
+      "webhookId": "0f122af3-4773-4e77-91ca-36cd1a3654ca",
+      "credentials": {
+        "telegramApi": {
+          "id": "XMF6BLWFJkNsoSXf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.body.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -800,
+        304
+      ],
+      "id": "953a4217-b8a8-4cf1-b255-a0663a01004d",
+      "name": "Get a file",
+      "webhookId": "ddcf806c-f0c8-4274-8259-32c2dc8efe07",
+      "credentials": {
+        "telegramApi": {
+          "id": "XMF6BLWFJkNsoSXf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=As a Persian-language assistant, correct all spelling and grammar mistakes in the following text. The text is in Persian, so keep it in Persian.\n {{ $json.text }}\nuser_id : {{ $('Webhook').item.json.body.message.from.id }}",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        96,
+        240
+      ],
+      "id": "864db7a1-37ad-40bb-a54b-468e9cc7da7f",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"text\": \"TEXT\",\n    \"user_id\": \"number\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -96,
+        512
+      ],
+      "id": "85dd4292-718c-44b9-9761-8f3c9aa68c01",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfor (item of items){\n  item.binary.data.fileName = 'voice.ogg';\n  item.binary.data.fileExtension = 'ogg';\n  item.binary.data.mimeType = 'audio/ogg'\n}\n\nreturn items"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        304
+      ],
+      "id": "8302046e-e6f5-4f61-87b2-839710f3311c",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -416,
+        304
+      ],
+      "id": "61ae05bd-f896-4c65-afec-36e401067572",
+      "name": "Transcribe a recording",
+      "credentials": {
+        "openAiApi": {
+          "id": "fMSSYUeNoygYiN6X",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "367a2105-0593-44f8-a5c6-8e01f58dc694",
+              "name": "user_id1",
+              "value": "={{ $json.body.message.from.id }}",
+              "type": "number"
+            },
+            {
+              "id": "f4293625-3932-4dac-b0e4-556149539c46",
+              "name": "out_text",
+              "value": "={{ $json.body.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "cf331f05-77d6-447a-aee9-a0fa305736d0",
+              "name": "output.text",
+              "value": "={{ $json.output.text }}",
+              "type": "string"
+            },
+            {
+              "id": "72fe3416-78b6-4fc3-834b-aa49a0863e06",
+              "name": "user_id2",
+              "value": "={{ $json.output.user_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -544,
+        -160
+      ],
+      "id": "d208c3a2-abc5-4909-b095-44c8a3165414",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        []
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "764f4d95-16ee-471d-824c-a3cc8d4e1b63",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2395ec4a33a656f51e7e438b6e11e13ecf545dfced49940fd1a95f5de14c830c"
+  },
+  "nodeGroups": [],
+  "id": "EDHayzCF8lc1E2bw",
+  "tags": []
+}
